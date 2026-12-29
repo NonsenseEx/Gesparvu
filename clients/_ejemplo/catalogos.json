@@ -1,0 +1,32 @@
+{
+  "salas": [
+    {
+      "numero": "A1",
+      "nombre": "Sala Cuna Menores",
+      "nivel": "SALA_CUNA",
+      "capacidad": 12,
+      "orden": 1,
+      "activa": true
+    },
+    {
+      "numero": "A2",
+      "nombre": "Sala Cuna Mayores",
+      "nivel": "SALA_CUNA",
+      "capacidad": 14,
+      "orden": 2,
+      "activa": true
+    },
+    {
+      "numero": "B1",
+      "nombre": "Nivel Medio",
+      "nivel": "NIVEL_MEDIO",
+      "capacidad": 18,
+      "orden": 3,
+      "activa": true
+    }
+  ],
+  "periodo_inicial": {
+    "anio": 2026,
+    "semestre": 2
+  }
+}

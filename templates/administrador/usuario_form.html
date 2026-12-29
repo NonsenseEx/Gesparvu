@@ -1,0 +1,288 @@
+{% extends "administrador/_base_admin.html" %}
+
+{% block title %}{% if modo == 'crear' %}Nuevo Usuario{% else %}Editar Usuario{% endif %} - GESPARVU{% endblock %}
+
+{% block admin_title %}{% if modo == 'crear' %}Nuevo Usuario{% else %}Editar Usuario{% endif %}{% endblock %}
+{% block admin_subtitle %}
+    {% if modo == 'crear' %}
+        Registra una cuenta de administrador, apoderado, docente o recepción.
+    {% else %}
+        Actualiza los datos de {{ usuario.get_full_name|default:usuario.username }}.
+    {% endif %}
+{% endblock %}
+{% block admin_actions %}
+    <a href="{% if origen == 'docentes' %}{% url 'administrador:docentes' %}{% elif origen == 'apoderados' %}{% url 'administrador:apoderados' %}{% else %}{% url 'administrador:usuarios' %}{% endif %}"
+       class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Volver al listado
+    </a>
+{% endblock %}
+
+{% block admin_content %}
+    <section class="admin-panel">
+        <div class="admin-panel-body">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="origen" value="{{ origen|default:'' }}">
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="{{ form.rut.id_for_label }}" class="form-label fw-bold">{{ form.rut.label }}</label>
+                        {{ form.rut }}
+                        {% for error in form.rut.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        <div class="form-text">Se usará como nombre de usuario para iniciar sesión.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="{{ form.first_name.id_for_label }}" class="form-label fw-bold">{{ form.first_name.label }}</label>
+                        {{ form.first_name }}
+                        {% for error in form.first_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label for="{{ form.last_name.id_for_label }}" class="form-label fw-bold">{{ form.last_name.label }}</label>
+                        {{ form.last_name }}
+                        {% for error in form.last_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="col-md-5">
+                        <label for="{{ form.email.id_for_label }}" class="form-label fw-bold">{{ form.email.label }}</label>
+                        {{ form.email }}
+                        {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-4">
+                        <label for="{{ form.telefono.id_for_label }}" class="form-label fw-bold">{{ form.telefono.label }}</label>
+                        {{ form.telefono }}
+                        {% for error in form.telefono.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-3">
+                        <label for="{{ form.rol.id_for_label }}" class="form-label fw-bold">{{ form.rol.label }}</label>
+                        {{ form.rol }}
+                        {% for error in form.rol.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1" id="filaSalaNivel">
+                    <div class="col-md-4">
+                        <label for="{{ form.sala.id_for_label }}" class="form-label fw-bold">{{ form.sala.label }}</label>
+                        {{ form.sala }}
+                        {% for error in form.sala.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        <div class="form-text">Asigna la sala del docente. El nivel se determina automáticamente por la sala (puedes dejarla vacía para permitir elegir entre salas activas).</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Nivel (derivado de la sala)</label>
+                        <input type="text" id="nivelDerivado" class="form-control" value="" readonly>
+                        <div class="form-text">Se muestra solo como referencia según la sala seleccionada.</div>
+                        <div class="d-none">
+                            <label for="{{ form.sala_nivel.id_for_label }}">{{ form.sala_nivel.label }}</label>
+                            {{ form.sala_nivel }}
+                        </div>
+                        {% for error in form.sala_nivel.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1" id="filaFotoApoderado">
+                    <div class="col-md-6">
+                        <label for="{{ form.foto_apoderado.id_for_label }}" class="form-label fw-bold">{{ form.foto_apoderado.label }}
+                            {% if form.foto_apoderado.field.required %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        {{ form.foto_apoderado }}
+                        {% for error in form.foto_apoderado.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        <div class="form-text">{{ form.foto_apoderado.help_text }}</div>
+                        {% if usuario.perfil_apoderado.foto_pendiente and not usuario.perfil_apoderado.foto %}
+                            <div class="alert alert-warning py-2 small mt-2 mb-0">
+                                <i class="bi bi-camera-video-off me-1"></i>
+                                Foto pendiente de importación. Puedes guardar sin foto;
+                                se avisará al apoderado para que la suba.
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        {% if usuario.perfil_apoderado.foto %}
+                            <div class="me-3">
+                                <div class="text-muted small mb-1">Foto actual</div>
+                                <img src="{{ usuario.perfil_apoderado.foto.url }}" alt="Foto actual" class="rounded border" style="max-height: 110px;">
+                            </div>
+                        {% endif %}
+                        <div>
+                            <div class="text-muted small mb-1">Nueva foto</div>
+                            <img id="fotoPreview" src="#" alt="Vista previa" class="rounded border d-none" style="max-height: 110px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1" id="filaParvulosCargo">
+                    <div class="col-md-7">
+                        <label for="{{ form.parvulos_a_cargo.id_for_label }}" class="form-label fw-bold">{{ form.parvulos_a_cargo.label }}</label>
+                        {{ form.parvulos_a_cargo }}
+                        {% for error in form.parvulos_a_cargo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        <div class="form-text">{{ form.parvulos_a_cargo.help_text }}</div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-check mt-4 pt-2">
+                            {{ form.confirmar_reemplazo_titular }}
+                            <label class="form-check-label fw-bold" for="{{ form.confirmar_reemplazo_titular.id_for_label }}">
+                                {{ form.confirmar_reemplazo_titular.label }}
+                            </label>
+                        </div>
+                        {% for error in form.confirmar_reemplazo_titular.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        <div class="form-text">{{ form.confirmar_reemplazo_titular.help_text }}</div>
+                    </div>
+                </div>
+
+                {% if modo == 'editar' %}
+                    <div class="row g-3 mt-1" id="filaEstadoCuenta">
+                        <div class="col-md-8">
+                            <div class="alert alert-light border py-2 mb-2">
+                                <span class="fw-bold">Estado de la cuenta:</span>
+                                {% if usuario.is_active %}
+                                    <span class="badge bg-success">Activa</span>
+                                {% elif usuario.tipo_baja == 'SUSPENSION' %}
+                                    <span class="badge bg-warning text-dark">Suspendida</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Desactivada</span>
+                                {% endif %}
+                                <div class="form-text mt-1 mb-0">
+                                    El estado se cambia desde el listado de usuarios o desde
+                                    <a href="{% url 'administrador:cuentas_suspension' %}">Cuentas en suspensión</a>.
+                                    Editar la ficha no altera el acceso.
+                                </div>
+                            </div>
+                            {% if usuario.password_temporal %}
+                                <div class="alert alert-warning py-2 small mt-2 mb-0">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    Cuenta pendiente de activación: debe cambiar su clave
+                                    temporal en el primer ingreso.
+                                </div>
+                            {% endif %}
+                            {% if usuario.activacion_solicitada %}
+                                <div class="alert alert-info py-2 small mt-2 mb-0">
+                                    <i class="bi bi-bell me-1"></i>
+                                    El usuario solicitó activación a administración.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <hr class="my-4">
+
+                <h5 class="fw-bold mb-1">
+                    {% if modo == 'crear' %}Contraseña inicial{% else %}Cambiar contraseña{% endif %}
+                </h5>
+                <p class="text-muted small mb-3">
+                    {% if modo == 'crear' %}
+                        La contraseña debe tener al menos 8 caracteres e incluir mayúscula, minúscula, número y símbolo.
+                    {% else %}
+                        Deja ambos campos en blanco para conservar la contraseña actual.
+                        Si defines una contraseña final, la cuenta queda activada y ya no
+                        se pedirá el cambio en el primer ingreso.
+                    {% endif %}
+                </p>
+
+                <div class="row g-3 mb-2">
+                    <div class="col-md-6">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label fw-bold">{{ form.password1.label }}</label>
+                        {{ form.password1 }}
+                        {% for error in form.password1.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label fw-bold">{{ form.password2.label }}</label>
+                        {{ form.password2 }}
+                        {% for error in form.password2.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                {% include "administrador/_password_strength.html" with campo_id=form.password1.id_for_label %}
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{% if origen == 'docentes' %}{% url 'administrador:docentes' %}{% elif origen == 'apoderados' %}{% url 'administrador:apoderados' %}{% else %}{% url 'administrador:usuarios' %}{% endif %}"
+                       class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-2"></i>
+                        {% if modo == 'crear' %}Crear usuario{% else %}Guardar cambios{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const rolSelect = document.getElementById('{{ form.rol.id_for_label }}');
+    const filaSalaNivel = document.getElementById('filaSalaNivel');
+    const filaFotoApoderado = document.getElementById('filaFotoApoderado');
+    const filaParvulosCargo = document.getElementById('filaParvulosCargo');
+
+    function actualizarFilas() {
+        if (rolSelect && filaSalaNivel) {
+            filaSalaNivel.style.display = rolSelect.value === 'DOCENTE' ? '' : 'none';
+        }
+        if (rolSelect && filaFotoApoderado) {
+            filaFotoApoderado.style.display = rolSelect.value === 'APODERADO' ? '' : 'none';
+        }
+        const esApoderado = !!(rolSelect && rolSelect.value === 'APODERADO');
+        if (filaParvulosCargo) {
+            filaParvulosCargo.style.display = esApoderado ? '' : 'none';
+        }
+        if (!esApoderado && selectorParvulos) {
+            Array.from(selectorParvulos.options).forEach(opcion => {
+                opcion.selected = false;
+            });
+        }
+        actualizarAvisoTitulares();
+    }
+
+    function actualizarNivelDerivado() {
+        const salaSelect = document.getElementById('{{ form.sala.id_for_label }}');
+        const nivelInput = document.getElementById('{{ form.sala_nivel.id_for_label }}');
+        const nivelDerivado = document.getElementById('nivelDerivado');
+        if (!salaSelect || !nivelDerivado) return;
+        const texto = salaSelect.options[salaSelect.selectedIndex]?.text || '';
+        let nivel = '';
+        if (texto.includes('Sala Cuna')) nivel = 'Sala Cuna';
+        else if (texto.includes('Nivel Medio')) nivel = 'Nivel Medio';
+        else if (texto.includes('Transición') || texto.includes('Transicion')) nivel = 'Transición';
+        nivelDerivado.value = nivel || (salaSelect.value ? '' : 'Sin sala asignada');
+        if (nivelInput && salaSelect.value) {
+            const map = {'Sala Cuna': 'SALA_CUNA', 'Nivel Medio': 'NIVEL_MEDIO', 'Transición': 'TRANSICION'};
+            nivelInput.value = map[nivel] || nivelInput.value;
+        } else if (nivelInput && !salaSelect.value) {
+            nivelInput.value = '';
+        }
+    }
+
+    if (rolSelect) {
+        rolSelect.addEventListener('change', actualizarFilas);
+        actualizarFilas();
+    }
+    const salaSelect = document.getElementById('{{ form.sala.id_for_label }}');
+    if (salaSelect) {
+        salaSelect.addEventListener('change', actualizarNivelDerivado);
+        actualizarNivelDerivado();
+    }
+
+    (function () {
+        const input = document.getElementById('{{ form.foto_apoderado.id_for_label }}');
+        const preview = document.getElementById('fotoPreview');
+        if (!input || !preview) {
+            return;
+        }
+        input.addEventListener('change', function () {
+            const archivo = this.files && this.files[0];
+            if (!archivo) {
+                preview.classList.add('d-none');
+                return;
+            }
+            preview.src = URL.createObjectURL(archivo);
+            preview.classList.remove('d-none');
+        });
+    })();
+</script>
+{% endblock %}

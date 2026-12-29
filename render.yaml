@@ -1,0 +1,54 @@
+# Render Blueprint: GESPARVU (Docker + Supabase Postgres/Storage)
+# Las migraciones se ejecutan en releaseCommand, una sola vez por deploy,
+# antes de levantar las instancias web (evita carreras al escalar).
+services:
+  - type: web
+    name: gesparvu
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    releaseCommand: python manage.py migrate --noinput
+    healthCheckPath: /
+    envVars:
+      - key: DEBUG
+        value: "False"
+      # Secretos: se completan en el panel de Render (o al importar el blueprint).
+      # sync: false evita sobrescribir valores ya configurados en un servicio existente.
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: HABILITAR_2FA
+        value: "False"
+      # Correo real obligatorio en producción: sin SMTP los correos de
+      # confirmación y recuperación solo se imprimen en los logs.
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: EMAIL_HOST
+        value: "smtp.gmail.com"
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
+      # Archivos subidos (fotos/firmas): obligatorio en Render (disco efímero).
+      - key: SUPABASE_S3_ENDPOINT
+        sync: false
+      - key: SUPABASE_S3_REGION
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "media"
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
+        sync: false
+      # Opcional: solo si escalas a varias instancias (chat y caché compartidos).
+      - key: REDIS_URL
+        sync: false

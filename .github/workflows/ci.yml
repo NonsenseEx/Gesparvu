@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  django:
+    runs-on: ubuntu-latest
+    env:
+      # DEBUG=True para la suite (los tests usan http, sin redirección TLS).
+      DEBUG: "True"
+      SECRET_KEY: "ci-only-secret-key-9f3a7c1e5b8d2a4f6c0e1b3d5a7f9c2e4b6d8a0f1c3e5a7b9d"
+      ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+      CSRF_TRUSTED_ORIGINS: "https://*.onrender.com"
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Verificación de despliegue (DEBUG=False)
+        env:
+          DEBUG: "False"
+        run: python manage.py check --deploy
+
+      - name: Sin migraciones pendientes
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Suite de pruebas
+        run: python manage.py test --verbosity 1

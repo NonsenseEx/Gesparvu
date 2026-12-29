@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Activar cuenta - {{ nombre_marca }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 760px;">
+    <div class="row justify-content-center py-3 py-lg-4">
+        <div class="col-lg-9">
+            <div class="ap-card ap-card-pad">
+                <div class="text-center mb-4">
+                    <div class="ap-icon-bubble bg-primary-subtle text-primary mx-auto mb-3" style="width:68px;height:68px;font-size:1.9rem;"><i class="bi bi-shield-lock-fill"></i></div>
+                    <p class="ap-soft-label mb-1">Primer ingreso</p>
+                    <h1 class="fw-bold mb-2" style="font-size:1.9rem;">Active su cuenta</h1>
+                    <p class="text-secondary mb-0" style="max-width: 560px; margin: 0 auto;">
+                        Hola {{ usuario.get_full_name|default:usuario.username }}. Su cuenta fue creada con una contraseña temporal.
+                        Para ingresar, cree una contraseña nueva y segura.
+                    </p>
+                </div>
+
+                <div class="alert alert-info d-flex gap-3 align-items-start" role="alert" style="border-radius:.9rem;">
+                    <i class="bi bi-info-circle-fill fs-5 mt-1"></i>
+                    <div>
+                        <div class="fw-semibold">¿Cómo debe ser la contraseña?</div>
+                        <div class="small">Use al menos 8 caracteres, con una mayúscula, una minúscula, un número y un símbolo.</div>
+                    </div>
+                </div>
+
+                <form method="post" novalidate class="ap-form-wrap">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="cambiar">
+                    <div class="mb-3">
+                        <label for="password_actual" class="form-label">Contraseña temporal actual</label>
+                        <input type="password" class="form-control" id="password_actual" name="password_actual" autocomplete="current-password" required placeholder="La contraseña que le entregaron">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="password1" class="form-label">Nueva contraseña</label>
+                            <input type="password" class="form-control" id="password1" name="password1" autocomplete="new-password" required placeholder="Cree su nueva contraseña">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="password2" class="form-label">Repita la nueva contraseña</label>
+                            <input type="password" class="form-control" id="password2" name="password2" autocomplete="new-password" required placeholder="Escríbala otra vez">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary ap-btn btn-lg w-100 mt-4">
+                        <i class="bi bi-check2-circle me-2"></i>Guardar contraseña y entrar
+                    </button>
+                </form>
+
+                <div class="mt-4 pt-4 border-top text-center">
+                    <p class="text-secondary mb-3">¿No tiene la contraseña temporal o necesita ayuda?</p>
+                    {% if activacion_solicitada %}
+                        <div class="alert alert-success d-inline-flex gap-2 align-items-center mb-0" style="border-radius:.9rem;">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>Su solicitud ya fue enviada. La administración le ayudará a ingresar.</span>
+                        </div>
+                    {% else %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="solicitar">
+                            <button type="submit" class="btn btn-outline-secondary ap-btn">
+                                <i class="bi bi-life-preserver me-2"></i>Solicitar ayuda a administración
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

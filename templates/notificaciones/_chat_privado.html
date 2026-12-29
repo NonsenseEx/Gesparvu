@@ -1,0 +1,153 @@
+<div class="ap-card" id="chatPrivado"
+     data-usuario-id="{{ destinatario.pk }}"
+     data-periodo="{{ periodo_seleccionado.pk|default:'' }}">
+    <div class="ap-card-header">
+        <h2 class="ap-card-title mb-0">
+            <i class="bi bi-chat-dots me-2 text-primary"></i>
+            {% if es_admin %}Conversación con {{ destinatario.get_full_name|default:destinatario.username }}{% else %}Chat con administración{% endif %}
+        </h2>
+        <span id="chatEstadoPrivado" class="small text-muted">Conectando...</span>
+    </div>
+    <div class="ap-card-body p-0">
+        <div class="px-4 py-3 border-bottom bg-body-tertiary">
+            <span class="small text-muted mb-0">
+                <i class="bi bi-shield-check me-1 text-primary"></i>
+                {% if es_admin %}Conversación con {{ destinatario.get_full_name|default:destinatario.username }}{% else %}Solo texto · se conserva hasta el cierre de la jornada{% endif %}
+            </span>
+        </div>
+        <div id="chatMensajesPrivado" class="p-3" style="height: clamp(260px, 42vh, 420px); overflow-y: auto; background: linear-gradient(180deg, rgba(var(--bs-primary-rgb),.03), transparent 40%);">
+            {% for mensaje in mensajes %}
+                <div class="d-flex mb-2 mensaje-fila {% if mensaje.autor_id == request.user.pk %}justify-content-end{% else %}justify-content-start{% endif %}"
+                     data-origen="{{ mensaje.autor.rol }}">
+                    <div class="p-2 px-3 rounded shadow-sm {% if mensaje.autor_id == request.user.pk %}bg-primary text-white{% else %}bg-body border{% endif %}"
+                         style="max-width: 80%;">
+                        <div class="small fw-bold">{{ mensaje.autor.get_full_name|default:mensaje.autor.username }} · {{ mensaje.autor.get_rol_display }}</div>
+                        <div class="small">{{ mensaje.contenido|linebreaksbr }}</div>
+                        <div class="small text-end {% if mensaje.autor_id == request.user.pk %}text-white-50{% else %}text-muted{% endif %}">
+                            {{ mensaje.fecha_hora|time:"H:i" }}
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-center text-muted my-5" id="chatVacioPrivado">
+                    <i class="bi bi-chat-square-text fs-3 d-block mb-2"></i>
+                    Sin mensajes en esta jornada. Escribe el primero.
+                </p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="ap-card-body border-top bg-body-tertiary">
+        <form id="chatFormPrivado" class="d-flex gap-2" autocomplete="off">
+            <input type="text" id="chatInputPrivado" class="form-control"
+                   placeholder="Escribe un mensaje (solo texto)..." maxlength="1000" style="border-radius:.85rem;">
+            <button type="submit" class="btn btn-primary ap-btn px-3">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+        <div class="form-text">No se admiten imágenes ni archivos adjuntos.</div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const panel = document.getElementById('chatPrivado');
+    if (!panel || panel.dataset.iniciado === '1') {
+        return;
+    }
+    panel.dataset.iniciado = '1';
+
+    const contenedor = document.getElementById('chatMensajesPrivado');
+    const formulario = document.getElementById('chatFormPrivado');
+    const entrada = document.getElementById('chatInputPrivado');
+    const estado = document.getElementById('chatEstadoPrivado');
+    const usuarioId = Number(panel.dataset.usuarioId || 0);
+    const periodoId = panel.dataset.periodo || '';
+    const protocolo = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    let url = protocolo + '://' + window.location.host + '/ws/chat/privado/' + usuarioId + '/';
+    if (periodoId) {
+        url += '?periodo=' + encodeURIComponent(periodoId);
+    }
+    let socket = null;
+    let temporizador = null;
+
+    function crearMensaje(data) {
+        const vacio = document.getElementById('chatVacioPrivado');
+        if (vacio) {
+            vacio.remove();
+        }
+        const propio = Number(data.autor_id) === Number(window.GESPARVU_USER_ID || 0);
+        const fila = document.createElement('div');
+        fila.className = 'd-flex mb-2 mensaje-fila ' + (propio ? 'justify-content-end' : 'justify-content-start');
+        fila.dataset.origen = data.origen || '';
+
+        const burbuja = document.createElement('div');
+        burbuja.className = 'p-2 px-3 rounded shadow-sm ' + (propio ? 'bg-primary text-white' : 'bg-body border');
+        burbuja.style.maxWidth = '80%';
+
+        const autor = document.createElement('div');
+        autor.className = 'small fw-bold';
+        autor.textContent = (data.autor || '') + ' · ' + (data.rol || '');
+
+        const cuerpo = document.createElement('div');
+        cuerpo.className = 'small';
+        cuerpo.textContent = data.contenido || '';
+
+        const hora = document.createElement('div');
+        hora.className = 'small text-end ' + (propio ? 'text-white-50' : 'text-muted');
+        hora.textContent = data.fecha_hora || '';
+
+        burbuja.appendChild(autor);
+        burbuja.appendChild(cuerpo);
+        burbuja.appendChild(hora);
+        fila.appendChild(burbuja);
+        contenedor.appendChild(fila);
+        contenedor.scrollTop = contenedor.scrollHeight;
+
+        if (!data.historico && !propio && typeof window.mostrarToast === 'function') {
+            window.mostrarToast('Nuevo mensaje de ' + (data.autor || 'administración'), 'Chat interno');
+        }
+    }
+
+    function conectar() {
+        socket = new WebSocket(url);
+        socket.onopen = function () {
+            estado.textContent = 'En línea';
+            estado.className = 'small text-success';
+            contenedor.innerHTML = '';
+        };
+        socket.onmessage = function (evento) {
+            try {
+                crearMensaje(JSON.parse(evento.data));
+            } catch (error) {
+                console.error('Mensaje inválido', error);
+            }
+        };
+        socket.onclose = function () {
+            estado.textContent = 'Desconectado. Reintentando...';
+            estado.className = 'small text-danger';
+            clearTimeout(temporizador);
+            temporizador = setTimeout(conectar, 3000);
+        };
+        socket.onerror = function () {
+            socket.close();
+        };
+    }
+
+    formulario.addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        const texto = entrada.value.trim();
+        if (!texto) {
+            return;
+        }
+        if (socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ mensaje: texto }));
+            entrada.value = '';
+            entrada.focus();
+        } else {
+            estado.textContent = 'Sin conexión. Espera un momento...';
+        }
+    });
+
+    conectar();
+})();
+</script>

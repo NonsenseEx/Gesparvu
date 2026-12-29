@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Asistencia por Sala - GESPARVU{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="ap-page-header">
+        <div>
+            <h1 class="ap-page-title"><i class="bi bi-calendar2-check"></i>Asistencia por sala</h1>
+            <p class="ap-page-sub">Fecha: {{ fecha|date:"d/m/Y" }} · Párvulos visibles: {{ total_parvulos }}</p>
+        </div>
+        <a href="{% url 'docente:dashboard' %}" class="btn btn-outline-secondary ap-btn">
+            <i class="bi bi-arrow-left me-1"></i>Volver al panel
+        </a>
+    </div>
+
+    <div class="ap-card mb-4">
+        <div class="ap-card-header"><h2 class="ap-card-title"><i class="bi bi-funnel"></i>Seleccionar sala</h2></div>
+        <div class="ap-card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="nivel" class="form-label fw-semibold">Nivel / categoría</label>
+                    <select name="nivel" id="nivel" class="form-select">
+                        <option value="">Selecciona un nivel</option>
+                        {% for valor, etiqueta in niveles %}
+                            <option value="{{ valor }}" {% if nivel_seleccionado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="sala" class="form-label fw-semibold">Sala</label>
+                    <select name="sala" id="sala" class="form-select">
+                        <option value="">Todas las salas</option>
+                        {% for valor, etiqueta in salas %}
+                            <option value="{{ valor }}" {% if sala_seleccionada == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary ap-btn flex-grow-1">
+                        <i class="bi bi-search me-1"></i>Ver sala
+                    </button>
+                    <a href="{% url 'docente:asistencia_sala' %}" class="btn btn-outline-secondary ap-btn" title="Limpiar filtros">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="ap-card">
+        <div class="ap-card-header">
+            <h2 class="ap-card-title"><i class="bi bi-clipboard2-check"></i>Marcaje de asistencia</h2>
+            <span class="text-muted small">Marca quienes asistieron; los demás quedarán como ausentes.</span>
+        </div>
+        <div class="ap-card-body p-0">
+            {% if filas %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="nivel" value="{{ nivel_seleccionado }}">
+                <input type="hidden" name="sala" value="{{ sala_seleccionada }}">
+                <div class="table-responsive">
+                    <table class="table ap-table ap-attendance-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Presente</th>
+                                <th>Párvulo</th>
+                                <th>RUN</th>
+                                <th>Nivel</th>
+                                <th>Sala</th>
+                                <th>Titular</th>
+                                <th>Registro de hoy</th>
+                                <th class="text-end">Ficha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fila in filas %}
+                            {% with parvulo=fila.parvulo %}
+                            <tr>
+                                <td>
+                                    <input class="form-check-input" type="checkbox"
+                                           name="presentes" value="{{ parvulo.id }}"
+                                           id="presente-{{ parvulo.id }}"
+                                           {% if fila.presente %}checked{% endif %}>
+                                    <label class="form-check-label visually-hidden" for="presente-{{ parvulo.id }}">
+                                        Marcar presente a {{ parvulo.nombre }}
+                                    </label>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold"><i class="bi bi-person-fill text-primary me-2"></i>{{ parvulo.nombre }} {{ parvulo.apellido }}</div>
+                                    {% if parvulo.detalles_medicos %}
+                                        <span class="badge text-bg-danger mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Cuidados especiales</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted">{{ parvulo.rut }}</td>
+                                <td>{{ parvulo.get_sala_nivel_display }}</td>
+                                <td><span class="badge text-bg-light border">{{ parvulo.get_sala_display|default:"Sin sala" }}</span></td>
+                                <td class="text-muted">{{ parvulo.apoderado_titular.nombres|default:"Sin titular" }}</td>
+                                <td>
+                                    {% if fila.estado == 'PRESENTE' %}
+                                        <span class="badge text-bg-success">Presente</span>
+                                    {% elif fila.estado == 'AUSENTE' %}
+                                        <span class="badge text-bg-secondary">Ausente</span>
+                                    {% else %}
+                                        <span class="badge text-bg-light border">Sin registro</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'docente:ficha_parvulo' parvulo.id %}" class="btn btn-sm btn-outline-primary ap-btn">
+                                        <i class="bi bi-eye"></i> Ver ficha
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-3 border-top d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary ap-btn px-4">
+                        <i class="bi bi-check2-square me-1"></i>Guardar asistencia
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="ap-empty">
+                <div class="ap-empty-icon"><i class="bi bi-calendar2-week"></i></div>
+                <div class="ap-empty-title">Selecciona una sala</div>
+                <div class="ap-empty-text">Elige un nivel y una sala para ver sus párvulos y marcar asistencia.</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const tabla = document.querySelector('.ap-attendance-table');
+    if (!tabla) {
+        return;
+    }
+
+    function esInteractivo(elemento) {
+        return elemento.closest('a, button, input, label, select, textarea');
+    }
+
+    tabla.querySelectorAll('tbody tr').forEach(function (fila) {
+        fila.addEventListener('click', function (evento) {
+            if (esInteractivo(evento.target)) {
+                return;
+            }
+            const casilla = fila.querySelector('input[type="checkbox"][name="presentes"]');
+            if (!casilla || casilla.disabled) {
+                return;
+            }
+            casilla.checked = !casilla.checked;
+        });
+    });
+})();
+</script>
+{% endblock %}
